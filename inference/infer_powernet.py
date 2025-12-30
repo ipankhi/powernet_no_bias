@@ -10,17 +10,21 @@ from joblib import load
 
 from config.config_mosdac import *
 from data.data_utils import load_power, clean_and_engineer, add_features
-from models.enhanced_powernet_v4 import EnhancedPowerNet_v4
+from models.power_net import PowerNet
 from utils.plot_utils import plot_fixed_day_forecast, plot_scatter_fit  # ✅ import your plotting utilities
 
+from reportlab.lib.pagesizes import letter
+from reportlab.pdfgen import canvas
+from torchsummary import summary
 
-def evaluate_enhanced_powernet(
+
+def evaluate_powernet(
     site_name: str = SITE_NAME,
     save_dir: str = SAVE_DIR,
     test_path: str = TEST_PATH,
     feature_cols: list = FEATURE_COLS,
-    start_date: str = "2023-12-21",
-    end_date: str = "2023-12-22",
+    start_date: str = "2023-05-14",
+    end_date: str = "2023-05-15",
 ):
     """
     Evaluate the trained EnhancedPowerNet model on the test set
@@ -34,10 +38,42 @@ def evaluate_enhanced_powernet(
 
     # === 1. Load Model ===
     model_path = os.path.join(save_dir, "best_ghi_correction.pt")
-    model = EnhancedPowerNet_v4(len(feature_cols)).to(device)
+    model = PowerNet(len(feature_cols)).to(device)
     model.load_state_dict(torch.load(model_path, map_location=device))
     model.eval()
     print(f"✅ Model loaded from: {model_path}")
+
+    # model summary save
+    pdf_path = os.path.join(save_dir, "model_summary.pdf")
+    c = canvas.Canvas(pdf_path, pagesize=letter)
+    width, height = letter
+    c.setFont("Helvetica-Bold", 14)
+    c.drawString(50, height - 50, f"Model Summary: EnhancedPowerNet ({SITE_NAME})")
+
+    summary_str = []
+    from contextlib import redirect_stdout
+    import io
+    buf = io.StringIO()
+    with redirect_stdout(buf):
+        summary(model, input_size=(len(feature_cols),))
+    arch_summary = buf.getvalue().split("\n")
+
+    y = height - 80
+    c.setFont("Helvetica", 9)
+    for line in arch_summary:
+        c.drawString(50, y, line[:110])
+        y -= 10
+        if y < 50:
+            c.showPage()
+            y = height - 50
+
+    total_params = sum(p.numel() for p in model.parameters())
+    trainable_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
+    c.setFont("Helvetica-Bold", 10)
+    c.drawString(50, y - 20, f"Total Parameters: {total_params:,}")
+    c.drawString(50, y - 35, f"Trainable Parameters: {trainable_params:,}")
+    c.save()
+
 
     # === 2. Load and Preprocess Test Data ===
     df_test = load_power(test_path)
@@ -84,7 +120,10 @@ def evaluate_enhanced_powernet(
     plot_scatter_fit(df_test, site_name, save_dir, r2, mae, rmse)
 
     print("🎯 Evaluation complete.")
+    print(f"🧪 Test set size: {len(df_test)} samples")
+
     return {"r2": r2, "mae": mae, "rmse": rmse, "pred_path": results_csv}
+
 
 
 

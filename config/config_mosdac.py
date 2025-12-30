@@ -10,9 +10,9 @@ SITE_NAME = "Arinsun_RUMS"
 
 # === Directory Paths ===
 BASE_DIR = "/mnt/DATA1/pankhi/forecast/DATA"
-SAVE_PATH = "/mnt/DATA1/pankhi/forecast/enhanced_power_net/results"
+SAVE_PATH = "/mnt/DATA1/pankhi/forecast/power_net_no_bias/results"
 SPLIT_DIR = f"{BASE_DIR}/splits_mosdac/{SITE_NAME}"
-SAVE_DIR  = f"{SAVE_PATH}/{SITE_NAME}_enhanced_powernet_v4"
+SAVE_DIR  = f"{SAVE_PATH}/{SITE_NAME}power_net_no_bias"
 
 os.makedirs(SAVE_DIR, exist_ok=True)
 
@@ -23,21 +23,45 @@ TEST_PATH  = f"{SPLIT_DIR}/{SITE_NAME}_test.csv"
 
 # === Feature List ===
 FEATURE_COLS = [
-    "ghi", "log_GHI", "GHI_sq", "GHI_cubed",
-    "zenith", "cos_zenith", "GHI_cosZ",
-    "hour_sin", "hour_cos", "forecast_bias_z"
+    # --- irradiance & geometry ---
+    "ghi",
+    "zenith",
+    "cos_zenith",
+
+    # --- derived irradiance features ---
+    "log_GHI",
+    "GHI_sq",
+    "GHI_cosZ",
+
+    # --- clear-sky physics ---
+    "CSI",          # ghi / ghi_clear  (VERY IMPORTANT)
+
+    # --- time encoding ---
+    "hour_sin",
+    "hour_cos",
+
+    # --- meteorology (optional but useful) ---
+    "t2m"
 ]
+
+
+site = {
+    "latitude": 19.0760,
+    "longitude": 72.8777,
+    "timezone": "Asia/Kolkata"
+}
+
 
 # === Hyperparameters ===
 HYPERPARAMS = {
     "hidden": 512,
     "dropout": 0.18,
-    "lr": 1e-6,
+    "lr": 1e-9,
     "weight_decay": 5e-5,
-    "epochs": 1000,
-    "patience": 100,
+    "epochs": 6000,
+    "patience": 1000,
     "scheduler_T0": 100,
     "scheduler_eta_min": 1e-5
 }
 
-DEVICE = "cuda:1" if torch.cuda.is_available() else "cpu"
+DEVICE = "cuda:0" if torch.cuda.is_available() else "cpu"

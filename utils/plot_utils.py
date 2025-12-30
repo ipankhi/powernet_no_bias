@@ -58,8 +58,8 @@ def plot_fixed_day_forecast(df_test, site_name, base_dir,
              color=colors["predicted"], linestyle="--", lw=2.0, label="Predicted Power")
 
     # === Forecast Lines ===
-    if "intradayforecast" in df_plot.columns and df_plot["intradayforecast"].notna().any():
-        ax1.plot(df_plot["Timestamp"], df_plot["intradayforecast"],
+    if "IntradayForecast_MW" in df_plot.columns and df_plot["IntradayForecast_MW"].notna().any():
+        ax1.plot(df_plot["Timestamp"], df_plot["IntradayForecast_MW"],
                  color=colors["intraday"], lw=2.2, label="Intra-Day Forecast")
     if "dayaheadforecast" in df_plot.columns and df_plot["dayaheadforecast"].notna().any():
         ax1.plot(df_plot["Timestamp"], df_plot["dayaheadforecast"],

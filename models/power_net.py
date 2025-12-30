@@ -1,7 +1,7 @@
 import torch
 import torch.nn as nn
 
-class EnhancedPowerNet_v4(nn.Module):
+class PowerNet(nn.Module):
     def __init__(self, input_dim, hidden=512, drop=0.18):
         super().__init__()
         self.fc1 = nn.Linear(input_dim, hidden)
